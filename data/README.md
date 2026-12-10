@@ -331,3 +331,32 @@ O none teve o melhor ROC-AUC médio. A diferença do Isolation Forest foi inconc
 
 Para alem disso testei o pipeline com LOF ativo e verifiquei que o `predictions.csv` manteve as 20 linhas de dados, com as colunas `id`, `probability` e `prediction` ao correr novamnete `python predict.py data/compas_new_people.csv predictions.csv`
 
+# semana 14_explanations (ultima semana)
+
+criei o ficheiro explain.py,adicionei a secçao explain ao config, adicionei tres pacotes ao requeirement.txt
+Adicionei o `src/explain.py`, a secção `explain` ao `config.yaml` e `shap`, `lime` e `matplotlib` ao `requirements.txt`. O `main.py` gera as explicações após o treino final e guarda o resultado no relatório e os gráficos em `results/explain_<run>/`.
+
+corri o modelo  **XGBoost e LOF**,com median imputation, feature selection desligada e tuning desligado. O ROC-AUC médio foi 0,719 ± 0,018 em cinco stratified folds de cross-validation. Usei o development set para gerar as explicações e mantive o final test set reservado.
+
+Depois analisei as 3 features mais importantes pela permutation importance e pelo SHAP.
+
+| Posição | Feature | Permutation importance (queda média de ROC-AUC ± SD) | Mean \|SHAP\| |
+|---|---|---:|---:|
+| 1 | `priors_count` | 0,1373 ± 0,0149 | 0,1381 |
+| 2 |  `age` | 0,0574 ± 0,0074 | 0,0756 |
+| 3 |  `age_cat` | 0,0185 ± 0,0108 | 0,0366 |
+
+Os dois métodos deram a mesma ordem para as três primeiras features. O `priors_count ` foi a feature com maior permutation importance. Segundo o SHAP, esta variável também foi a que mais deslocou as previsões, cerca de 13,8 pontos percentuais em média, em valor absoluto. O `anomaly_score` ficou em quarto por SHAP (0,0259).
+![Comparação entre permutation importance e SHAP](docs/figures/semana-14/rankings.webp)
+
+O base value do SHAP foi 49,2%. Os contributos de cada feature, somados a este valor de referência, reproduzem a probabilidade prevista pelo modelo.
+
+Caso 9783-Probabilidade prevista de 84,4%: A pessoa tinha 23 anos e seis antecedentes. No SHAP, os antecedentes contribuíram com +18,3 pontos percentuais. A idade e a faixa etária abaixo dos 25 anos contribuíram em conjunto com +14,7 pontos percentuais. O LIME apontou na mesma direção com as regras de mais de quatro antecedentes e de idade jovem. O local model do LIME teve um R² de 0,66 e estimou cerca de 96%, acima dos 84,4% previstos pelo XGBoost. Usei as regras do LIME para perceber quais os fatores que contribuíram para uma previsão mais alta.
+![SHAP e LIME para o caso 9783](docs/figures/semana-14/person_9783.webp)
+
+Caso 2656-Probabilidade prevista de 14,4%: A pessoa tinha 58 anos e um antecedente. No SHAP, a idade e a faixa etária acima dos 45 anos contribuíram em conjunto com −20,5 pontos percentuais. A baixa contagem de antecedentes contribuiu com −11,2 pontos percentuais. O LIME apontou na mesma direção, a idade mais elevada e a baixa contagem de antecedentes contribuíram para uma previsão mais baixa. O local model do LIME teve um R² de 0,25 e estimou cerca de 19%, acima dos 14,4% previstos pelo XGBoost. Como o R² foi baixo, dei mais peso à explicação do SHAP neste caso.
+![SHAP e LIME para o caso 2656](docs/figures/semana-14/person_2656.webp)
+
+
+
+

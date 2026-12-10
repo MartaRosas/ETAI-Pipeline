@@ -20,8 +20,6 @@ median_scores = runs.loc["20261120_193112", folds].to_numpy(dtype=float)
 #    for key, value in result.items():
 #        print(f"  {key}: {value}")
 
-
-
 baseline = runs.loc["20261125_114703", folds].to_numpy(dtype=float)
 
 for method, run_id in {
